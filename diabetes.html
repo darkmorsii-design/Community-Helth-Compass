@@ -301,6 +301,242 @@
                     <h2 class="text-3xl font-bold text-slate-900 mb-10 flex items-center gap-4">
                         <i data-lucide="clipboard-check" class="w-8 h-8 text-medical-teal"></i> التشخيص والنسب الطبيعية
                     </h2>
+
+                    <!-- الحاسبة الرقمية لتحليل مستوى السكر -->
+                    <div id="sugar-calculator" class="bg-white p-8 md:p-10 rounded-3xl border border-slate-100 shadow-xl mb-12 space-y-8">
+                        <div class="text-right">
+                            <h3 class="text-2xl font-bold text-slate-900 mb-2 flex items-center gap-3 justify-start">
+                                <span class="bg-medical-teal/10 p-2.5 rounded-xl text-medical-teal inline-flex items-center justify-center">
+                                    <i data-lucide="calculator" class="w-7 h-7"></i>
+                                </span>
+                                حاسبة السكر الإلكترونية 🩸
+                            </h3>
+                            <p class="text-slate-500 font-medium text-sm mt-3">نظام ذكي متكامل مصمم لمساعدتك على تحليل وفهم مستويات السكر في الدم بشكل فوري وبسيط.</p>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-right">
+                            <div class="space-y-3">
+                                <label for="testType" class="block font-bold text-slate-700 text-base">اختر نوع فحص السكر:</label>
+                                <select id="testType" onchange="updateSugarInputType()" class="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-medical-teal text-right font-medium text-base cursor-pointer hover:border-medical-teal/50 transition-colors">
+                                    <option value="fasting">سكر صائم (صيام 8 ساعات)</option>
+                                    <option value="afterEat">بعد الأكل بساعتين</option>
+                                    <option value="random">سكر عشوائي</option>
+                                    <option value="accumulative">السكر التراكمي (HbA1c)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="space-y-3">
+                                <label id="valueLabel" for="sugarValue" class="block font-bold text-slate-700 text-base">أدخل قراءة السكر (mg/dL):</label>
+                                <input type="number" id="sugarValue" placeholder="مثال: 105" step="any" class="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-medical-teal text-right font-bold text-base hover:border-medical-teal/50 transition-colors">
+                            </div>
+                        </div>
+                        
+                        <button onclick="calculateComprehensiveSugar()" class="w-full bg-medical-teal hover:bg-medical-blue text-white py-4 rounded-xl font-bold text-lg shadow-lg shadow-medical-teal/15 hover:shadow-medical-teal/25 transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-3">
+                            تحليل النتيجة <i data-lucide="activity" class="w-5 h-5"></i>
+                        </button>
+                        
+                        <div id="sugar-result-container" class="hidden p-6 rounded-2xl border transition-all duration-300 text-right space-y-4">
+                            <!-- JS will dynamically inject the styled alert box here -->
+                        </div>
+                    </div>
+
+                    <script>
+                        function updateSugarInputType() {
+                            const type = document.getElementById('testType').value;
+                            const input = document.getElementById('sugarValue');
+                            const label = document.getElementById('valueLabel');
+                            if (type === 'accumulative') {
+                                input.placeholder = 'مثال: 5.8';
+                                label.textContent = 'أدخل قراءة السكر التراكمي (HbA1c %):';
+                            } else {
+                                input.placeholder = type === 'fasting' ? 'مثال: 105' : 'مثال: 135';
+                                label.textContent = 'أدخل قراءة السكر (mg/dL):';
+                            }
+                        }
+
+                        function calculateComprehensiveSugar() {
+                            const type = document.getElementById('testType').value;
+                            const value = parseFloat(document.getElementById('sugarValue').value);
+                            const resultDiv = document.getElementById('sugar-result-container');
+                            
+                            if (isNaN(value) || value <= 0) {
+                                resultDiv.className = "p-6 rounded-2xl border transition-all duration-300 text-right space-y-4 bg-rose-50 border-rose-100 text-rose-700";
+                                resultDiv.innerHTML = `
+                                    <div class="flex items-start gap-4 font-bold">
+                                        <div class="bg-rose-100 p-2 rounded-lg text-rose-600 shrink-0">
+                                            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-bold text-lg mb-1">خطأ في الإدخال</h4>
+                                            <p class="text-sm font-medium">الرجاء إدخال قيمة صحيحة وموجبة لمستوى السكر!</p>
+                                        </div>
+                                    </div>
+                                `;
+                                resultDiv.classList.remove('hidden');
+                                lucide.createIcons();
+                                return;
+                            }
+
+                            resultDiv.className = "p-6 rounded-2xl border transition-all duration-300 text-right space-y-4";
+                            
+                            if (type === 'accumulative') {
+                                if (value > 22 || value < 3) {
+                                    resultDiv.className += " bg-amber-50 border-amber-100 text-amber-800";
+                                    resultDiv.innerHTML = `
+                                        <div class="flex items-start gap-4 font-bold">
+                                            <div class="bg-amber-100 p-2 rounded-lg text-amber-600 shrink-0">
+                                                <i data-lucide="info" class="w-6 h-6"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-lg mb-1">قراءة غير مألوفة</h4>
+                                                <p class="text-sm font-normal text-slate-600 leading-relaxed">لقد أدخلت قيمة (${value}%). القيمة المعتادة للسكر التراكمي تنحصر بين 4% و 15%. يرجى التأكد من القراءة المدخلة.</p>
+                                            </div>
+                                        </div>
+                                    `;
+                                } else if (value < 5.7) {
+                                    resultDiv.className += " bg-emerald-50 border-emerald-100 text-emerald-800";
+                                    resultDiv.innerHTML = `
+                                        <div class="flex items-start gap-4 font-bold">
+                                            <div class="bg-emerald-100 p-2 rounded-lg text-emerald-600 shrink-0">
+                                                <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-lg mb-1">🍏 مستوى السكر التراكمي طبيعي (${value}%)</h4>
+                                                <p class="text-sm font-normal text-slate-600 leading-relaxed">نسبة السكر التراكمي ممتازة وفي النطاق الطبيعي والصحي (أقل من 5.7%). استمر في اتباع نمط الحياة النشيط والمحافظة على اللياقة البدنية.</p>
+                                            </div>
+                                        </div>
+                                    `;
+                                } else if (value >= 5.7 && value <= 6.4) {
+                                    resultDiv.className += " bg-amber-50 border-amber-100 text-amber-800";
+                                    resultDiv.innerHTML = `
+                                        <div class="flex items-start gap-4 font-bold">
+                                            <div class="bg-amber-100 p-2 rounded-lg text-amber-600 shrink-0">
+                                                <i data-lucide="alert-circle" class="w-6 h-6"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-lg mb-1">⚠️ مرحلة ما قبل السكري (${value}%)</h4>
+                                                <p class="text-sm font-normal text-slate-600 leading-relaxed">القراءة تشير إلى مرحلة "ما قبل السكري" (نطاق 5.7% - 6.4%). هذا يعد جرس إنذار مبكر ومهم؛ حيث يمكنك منع أو تأخير الإصابة بالسكري بنسبة كبيرة عبر ممارسة الرياضة، تقليل السكريات، والاهتمام بالنظام الغذائي وعمل فحوصات دورية.</p>
+                                            </div>
+                                        </div>
+                                    `;
+                                } else {
+                                    resultDiv.className += " bg-rose-50 border-rose-100 text-rose-800";
+                                    resultDiv.innerHTML = `
+                                        <div class="flex items-start gap-4 font-bold">
+                                            <div class="bg-rose-100 p-2 rounded-lg text-rose-600 shrink-0">
+                                                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-lg mb-1">🚨 مؤشر سكري مرتفع (${value}%)</h4>
+                                                <p class="text-sm font-normal text-slate-600 leading-relaxed">هذه القراءة تشير إلى احتمالية الإصابة بداء السكري (6.5% أو أعلى). يتطلب هذا القياس استشارة سريعة مع الطبيب المختص للبدء في التحقق عبر فحوصات إضافية وتحديد الخطة العلاجية والتوعوية المناسبة.</p>
+                                            </div>
+                                        </div>
+                                    `;
+                                }
+                            } else {
+                                if (value < 70) {
+                                    resultDiv.className += " bg-rose-50 border-rose-100 text-rose-800";
+                                    resultDiv.innerHTML = `
+                                        <div class="flex items-start gap-4 font-bold">
+                                            <div class="bg-rose-100 p-2 rounded-lg text-rose-600 shrink-0">
+                                                <i data-lucide="alert-octagon" class="w-6 h-6"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-lg mb-1">🚨 هبوط حاد في السكر (${value} mg/dL)</h4>
+                                                <p class="text-sm font-normal text-slate-600 leading-relaxed">مستوى السكر منخفض جداً وتحت النطاق الآمن للفحص! يجب إسعاف الشخص بنصف كوب عصير محلى أو 3 قطع سكر فوراً والانتظار 15 دقيقة ثم إعادة الفحص مع تمنياتنا بالسلامة التامة.</p>
+                                            </div>
+                                        </div>
+                                    `;
+                                } else if (type === 'fasting') {
+                                    if (value < 100) {
+                                        resultDiv.className += " bg-emerald-50 border-emerald-100 text-emerald-800";
+                                        resultDiv.innerHTML = `
+                                            <div class="flex items-start gap-4 font-bold">
+                                                <div class="bg-emerald-100 p-2 rounded-lg text-emerald-600 shrink-0">
+                                                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-bold text-lg mb-1">🍏 سكر صائم طبيعي (${value} mg/dL)</h4>
+                                                    <p class="text-sm font-normal text-slate-600 leading-relaxed">القراءة ممتازة وضمن المعدل الطبيعي للشخص السليم قبل الإفطار (أقل من 100 مجم/ديسيلتر). حافظ على نشاطك الرياضي وعاداتك الغذائية المفيدة.</p>
+                                                </div>
+                                            </div>
+                                        `;
+                                    } else if (value >= 100 && value <= 125) {
+                                        resultDiv.className += " bg-amber-50 border-amber-100 text-amber-800";
+                                        resultDiv.innerHTML = `
+                                            <div class="flex items-start gap-4 font-bold">
+                                                <div class="bg-amber-100 p-2 rounded-lg text-amber-600 shrink-0">
+                                                    <i data-lucide="alert-circle" class="w-6 h-6"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-bold text-lg mb-1">⚠️ مرحلة ما قبل السكري صائم (${value} mg/dL)</h4>
+                                                    <p class="text-sm font-normal text-slate-600 leading-relaxed">القراءة مرتفعة قليلاً عن الطبيعي لنسبة الصيام (بين 100 و 125 مجم/ديسيلتر). هذه فرصة مثالية لإجراء تغييرات بنظام حياتك مثل ممارسة الرياضة والتحكم بالوزن لتجنب الإصابة بالسكري مستقبلاً.</p>
+                                                </div>
+                                            </div>
+                                        `;
+                                    } else {
+                                        resultDiv.className += " bg-rose-50 border-rose-100 text-rose-800";
+                                        resultDiv.innerHTML = `
+                                            <div class="flex items-start gap-4 font-bold">
+                                                <div class="bg-rose-100 p-2 rounded-lg text-rose-600 shrink-0">
+                                                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-bold text-lg mb-1">🚨 مؤشر سكري مرتفع صائم (${value} mg/dL)</h4>
+                                                    <p class="text-sm font-normal text-slate-600 leading-relaxed">سكر الصيام لديك يتعدى 126 مجم/ديسيلتر. هذه قراءة مرتفعة تشير لاحتمالية الإصابة بمرض السكري. يُنصح بشدة بعمل فحص السكر التراكمي وتنزيل الوزن ومراجعة الطبيب لتأكيد التشخيص.</p>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }
+                                } else if (type === 'afterEat' || type === 'random') {
+                                    const typeLabel = type === 'afterEat' ? 'بعد الأكل بساعتين' : 'عشوائي';
+                                    if (value < 140) {
+                                        resultDiv.className += " bg-emerald-50 border-emerald-100 text-emerald-800";
+                                        resultDiv.innerHTML = `
+                                            <div class="flex items-start gap-4 font-bold">
+                                                <div class="bg-emerald-100 p-2 rounded-lg text-emerald-600 shrink-0">
+                                                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-bold text-lg mb-1">🍏 سكر ${typeLabel} طبيعي (${value} mg/dL)</h4>
+                                                    <p class="text-sm font-normal text-slate-600 leading-relaxed">القراءة طبيعية وممتازة بالنسبة لهذا الفحص (أقل من 140 مجم/ديسيلتر). يستجيب جسمك للإنسولين ويوزع السكر بشكل طبيعي وصحي.</p>
+                                                </div>
+                                            </div>
+                                        `;
+                                    } else if (value >= 140 && value <= 199) {
+                                        resultDiv.className += " bg-amber-50 border-amber-100 text-amber-800";
+                                        resultDiv.innerHTML = `
+                                            <div class="flex items-start gap-4 font-bold">
+                                                <div class="bg-amber-100 p-2 rounded-lg text-amber-600 shrink-0">
+                                                    <i data-lucide="alert-circle" class="w-6 h-6"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-bold text-lg mb-1">⚠️ مرحلة ما قبل السكري ${typeLabel} (${value} mg/dL)</h4>
+                                                    <p class="text-sm font-normal text-slate-600 leading-relaxed">القراءة تشير إلى ضعف نسبي في تحمل الجلوكوز (نطاق 140 - 199 مجم/ديسيلتر). هذه مرحلة للتصحيح والوقاية والتخطيط لأسلوب عيش أنشط وتغذية متوازنة.</p>
+                                                </div>
+                                            </div>
+                                        `;
+                                    } else {
+                                        resultDiv.className += " bg-rose-50 border-rose-100 text-rose-800";
+                                        resultDiv.innerHTML = `
+                                            <div class="flex items-start gap-4 font-bold">
+                                                <div class="bg-rose-100 p-2 rounded-lg text-rose-600 shrink-0">
+                                                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-bold text-lg mb-1">🚨 مؤشر سكري مرتفع ${typeLabel} (${value} mg/dL)</h4>
+                                                    <p class="text-sm font-normal text-slate-600 leading-relaxed">القراءة مرتفعة وتتجاوز 200 مجم/ديسيلتر. قد يشير ذلك بوضوح إلى احتمالية إصابتك بالسكري. ننصحك بترتيب موعد مع الطبيب وزيارته ومعايرة السكر مخبرياً.</p>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }
+                                }
+                            }
+                            resultDiv.classList.remove('hidden');
+                            lucide.createIcons();
+                        }
+                    </script>
+
                     <div class="overflow-x-auto">
                         <table class="w-full text-right border-collapse bg-white rounded-xl overflow-hidden shadow-sm">
                             <thead>
